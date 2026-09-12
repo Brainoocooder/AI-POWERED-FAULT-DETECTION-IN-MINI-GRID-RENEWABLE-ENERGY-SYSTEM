@@ -1,0 +1,68 @@
+RUN in terminal 1
+py ai_server.py
+
+
+Run in terminal 2
+py iot_data_simulator.py
+
+
+browser(open in browser) sever
+http://127.0.0.1:5000
+
+liberies to install
+py -m pip install flask flask_sqlalchemy pandas scikit-learn joblib requests numpy
+py -m pip install matplotlib seaborn
+
+
+STREAMLIT SIMULATION + HIL DASHBOARD
+
+Model used for prediction:
+models/tuned_random_forest_model.joblib
+
+Install required packages:
+py -m pip install streamlit simpy pyserial requests pandas scikit-learn joblib flask openpyxl
+
+Run Streamlit dashboard:
+py -m streamlit run streamlit_dashboard.py
+
+Simulation mode:
+- Open sidebar in Streamlit
+- Select Data source mode = Simulation
+- Choose Normal profile or Random fault injection
+- Click Run Simulation (or Get Next Sample / Auto refresh)
+
+HIL mode with Arduino (recommended serial path):
+1) Upload hardware/arduino_mini_grid_monitor.ino to your Arduino
+2) Connect sensors and open Serial Monitor once to confirm CSV lines like:
+   18.02,4.512,12.45,31.2,3.105
+3) Close Serial Monitor (only one program can use COM port at a time)
+4) In Streamlit sidebar:
+   - Data source mode = HIL (Serial)
+   - COM port = COM3 (or your port)
+   - Baud rate = 9600
+   - Click Run HIL
+
+Arduino to model field mapping:
+- solarVoltage   -> panel_voltage
+- solarCurrent   -> panel_current
+- batteryVoltage -> battery_voltage
+- temperature    -> inverter_temp
+- loadCurrent    -> load_current
+
+HIL mode over HTTP (Arduino bridge):
+1) Terminal 1:
+py simulation/hil_receiver.py
+
+2) Terminal 2:
+py simulation/arduino_serial_bridge.py --port COM3 --baud 9600
+
+3) Terminal 3:
+py -m streamlit run streamlit_dashboard.py
+   - Data source mode = HIL (HTTP)
+   - HIL endpoint = http://127.0.0.1:5001/hil/latest
+   - Click Run HIL
+
+Optional simulator target for HIL receiver:
+PowerShell:
+$env:SIM_TARGET_URL = "http://127.0.0.1:5001/hil/update"
+py iot_data_simulator.py
